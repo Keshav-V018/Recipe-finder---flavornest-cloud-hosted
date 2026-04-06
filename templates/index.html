@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}FlavourNest – Smart Leftover Recipe Finder{% endblock %}
+
+{% block content %}
+
+<!-- ── HERO / SEARCH ── -->
+<section class="hero">
+  <div class="hero-inner">
+    <p class="hero-eyebrow">✦ Smart Leftover Recipe Recommendation System</p>
+    <h1 class="hero-title">What's hiding<br>in your kitchen?</h1>
+    <p class="hero-sub">Enter ingredients you have — we'll rank the best recipes, show what's missing, and recommend the perfect dish.</p>
+
+    <!-- Ingredient Smart Search -->
+    <div class="search-block">
+      <label class="search-label">🧂 Your Available Ingredients</label>
+      <div class="search-wrap" id="ingredientWrap">
+        <span class="search-icon">🥦</span>
+        <div class="ing-tag-list" id="ingTagList"></div>
+        <input type="text" id="ingredientInput" class="search-input"
+               placeholder="Type ingredient, press Enter…" autocomplete="off"/>
+        <button class="search-clear" id="ingClearBtn" title="Clear all">✕</button>
+      </div>
+      <p class="search-hint">Press <kbd>Enter</kbd> or <kbd>,</kbd> to add · <kbd>Backspace</kbd> to remove · Recipes ranked by best match</p>
+    </div>
+
+    <!-- Recipe name search -->
+    <div class="search-block" style="margin-top:14px;">
+      <label class="search-label">🔍 Or Search by Recipe Name</label>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input"
+               placeholder="e.g. pasta, tacos, soup…" autocomplete="off"/>
+        <button class="search-clear" id="clearBtn" title="Clear">✕</button>
+      </div>
+    </div>
+
+    <!-- Filter pills -->
+    <div class="filter-row">
+      <span class="filter-label">Cuisine:</span>
+      <button class="pill active" data-cuisine="">All</button>
+      <button class="pill" data-cuisine="Italian">Italian</button>
+      <button class="pill" data-cuisine="Mexican">Mexican</button>
+      <button class="pill" data-cuisine="Asian">Asian</button>
+      <button class="pill" data-cuisine="French">French</button>
+      <button class="pill" data-cuisine="American">American</button>
+      <span class="filter-label ml">Time:</span>
+      <button class="pill" data-time="">Any</button>
+      <button class="pill" data-time="15">≤15 min</button>
+      <button class="pill" data-time="30">≤30 min</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── BANNER ── -->
+<div class="banner-strip">
+  <div class="banner-overlay">
+    <span>🌿 Ranked by ingredient match · Missing items shown · Best recipe first</span>
+  </div>
+</div>
+
+<!-- ── RECIPE GRID ── -->
+<section class="recipes-section">
+  <div class="recipes-header">
+    <h2 class="section-title">Recommended Recipes</h2>
+    <span class="recipe-count" id="recipeCount">— recipes</span>
+  </div>
+  <div class="recipe-grid" id="recipeGrid"></div>
+  <div class="empty-state" id="emptyState" style="display:none;">
+    <div class="empty-icon">🥄</div>
+    <h3>No recipes found</h3>
+    <p>Try different ingredients or <a href="/add-recipe">add your own recipe</a>!</p>
+  </div>
+  <div class="loading" id="loading">
+    <div class="spinner"></div><p>Finding best recipes…</p>
+  </div>
+</section>
+
+<!-- ── RIGHT-CLICK CONTEXT MENU ── -->
+<div class="ctx-menu" id="ctxMenu">
+  <button class="ctx-item ctx-edit" id="ctxEdit"><span class="ctx-icon">✏️</span> Edit Recipe</button>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item ctx-delete" id="ctxDelete"><span class="ctx-icon">🗑️</span> Delete Recipe</button>
+</div>
+
+<!-- ── DELETE CONFIRM ── -->
+<div class="modal-backdrop" id="deleteBackdrop">
+  <div class="confirm-dialog">
+    <div class="confirm-icon">🗑️</div>
+    <h3>Delete Recipe?</h3>
+    <p>This will permanently remove <strong id="deleteRecipeName"></strong> from FlavourNest.</p>
+    <div class="confirm-actions">
+      <button class="btn-cancel" id="cancelDelete">Cancel</button>
+      <button class="btn-confirm-delete" id="confirmDelete">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── RECIPE DETAIL MODAL ── -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="recipeModal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-img-wrap">
+      <img id="modalImg" src="" alt=""/>
+    </div>
+    <div class="modal-body">
+
+      <!-- Tags row -->
+      <div class="modal-meta">
+        <span id="modalCuisine" class="tag"></span>
+        <span id="modalTime"    class="tag tag-time"></span>
+        <span id="modalRating"  class="tag tag-rating"></span>
+        <span id="modalScore"   class="tag tag-score" style="display:none;"></span>
+      </div>
+
+      <h2 id="modalName"></h2>
+
+      <!-- Smart stats row (only when user has typed ingredients) -->
+      <div class="smart-stats" id="smartStats" style="display:none;">
+        <div class="stat-box stat-match">
+          <div class="stat-value" id="statMatch">0%</div>
+          <div class="stat-label">Match</div>
+        </div>
+        <div class="stat-box stat-score-box">
+          <div class="stat-value" id="statScore">0</div>
+          <div class="stat-label">Score</div>
+        </div>
+        <div class="stat-box stat-missing-box">
+          <div class="stat-value" id="statMissingCount">0</div>
+          <div class="stat-label">Missing</div>
+        </div>
+      </div>
+
+      <!-- Missing ingredients (only shown when applicable) -->
+      <div class="modal-section" id="missingSection" style="display:none;">
+        <h4>🛒 Missing Ingredients</h4>
+        <ul id="modalMissing" class="missing-list"></ul>
+      </div>
+
+      <!-- Ingredients -->
+      <div class="modal-section">
+        <h4>🧂 Ingredients</h4>
+        <ul id="modalIngredients"></ul>
+      </div>
+
+      <!-- Instructions -->
+      <div class="modal-section">
+        <h4>📋 Instructions</h4>
+        <p id="modalInstructions"></p>
+      </div>
+
+      <!-- YouTube link -->
+      <div id="youtubeSection" style="display:none;">
+        <a id="youtubeBtn" href="#" target="_blank" class="youtube-btn">
+          ▶ Watch on YouTube
+        </a>
+      </div>
+
+      <!-- Star rating -->
+      <div class="star-rate">
+        <span>Rate this recipe:</span>
+        <div class="stars" id="starRate">
+          <span class="star" data-val="1">★</span>
+          <span class="star" data-val="2">★</span>
+          <span class="star" data-val="3">★</span>
+          <span class="star" data-val="4">★</span>
+          <span class="star" data-val="5">★</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

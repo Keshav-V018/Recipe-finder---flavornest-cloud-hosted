@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{% if edit_mode %}Edit Recipe{% else %}Add Recipe{% endif %} – FlavourNest{% endblock %}
+
+{% block content %}
+<section class="add-page">
+  <div class="add-container">
+
+    <div class="add-header">
+      <p class="hero-eyebrow">{% if edit_mode %}✦ Update Your Creation{% else %}✦ Share Your Creation{% endif %}</p>
+      <h1 class="add-title">{% if edit_mode %}Edit Recipe{% else %}Add a Recipe{% endif %}</h1>
+      <p class="add-sub">{% if edit_mode %}Update the details below and save your changes.{% else %}Got a dish worth sharing? Add it to FlavourNest and help others cook smarter.{% endif %}</p>
+    </div>
+
+    <div class="add-card">
+      <form id="addRecipeForm" enctype="multipart/form-data">
+
+        {% if edit_mode %}
+        <input type="hidden" id="recipeId" value="{{ recipe.id }}"/>
+        {% endif %}
+
+        <!-- Image Upload -->
+        <div class="img-upload-zone" id="uploadZone">
+          <input type="file" id="imageInput" name="image" accept="image/*" hidden/>
+          <div class="upload-placeholder" id="uploadPlaceholder"
+               {% if edit_mode and recipe.image %}style="display:none;"{% endif %}>
+            <div class="upload-icon">📷</div>
+            <p>Click or drag to upload a photo</p>
+            <span>JPG, PNG, WEBP up to 16MB</span>
+          </div>
+          <img id="imagePreview" alt="Preview"
+               src="{% if edit_mode and recipe.image %}{{ recipe.image }}{% else %}{% endif %}"
+               style="{% if edit_mode and recipe.image %}display:block;{% else %}display:none;{% endif %}"/>
+          <button type="button" class="img-change-btn" id="imgChangeBtn"
+                  style="{% if edit_mode and recipe.image %}display:block;{% else %}display:none;{% endif %}">
+            Change Photo
+          </button>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group full">
+            <label for="recipeName">Recipe Name <span class="req">*</span></label>
+            <input type="text" id="recipeName" name="name"
+                   placeholder="e.g. Creamy Garlic Pasta"
+                   value="{% if edit_mode %}{{ recipe.name }}{% endif %}" required/>
+          </div>
+
+          <div class="form-group">
+            <label for="cuisine">Cuisine Type</label>
+            <select id="cuisine" name="cuisine">
+              <option value="">Select cuisine…</option>
+              {% for c in ['Italian','Mexican','Asian','French','American','Indian','Mediterranean','Other'] %}
+              <option {% if edit_mode and recipe.cuisine == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="prepTime">Preparation Time (minutes) <span class="req">*</span></label>
+            <input type="number" id="prepTime" name="prep_time"
+                   placeholder="e.g. 30" min="1" max="480"
+                   value="{% if edit_mode %}{{ recipe.prep_time }}{% endif %}" required/>
+          </div>
+
+          <div class="form-group full">
+            <label>Ingredients <span class="req">*</span></label>
+            <div class="tag-input-wrap" id="tagWrap">
+              <div class="tag-list" id="tagList"></div>
+              <input type="text" id="ingredientTyping"
+                     placeholder="Type ingredient and press Enter or comma…" autocomplete="off"/>
+            </div>
+            <input type="hidden" id="ingredientsHidden" name="ingredients"
+                   value="{% if edit_mode %}{{ recipe.ingredients | join(', ') }}{% endif %}"/>
+            <p class="hint">Separate ingredients with commas or press Enter</p>
+          </div>
+
+          <div class="form-group full">
+            <label for="instructions">Instructions <span class="req">*</span></label>
+            <textarea id="instructions" name="instructions" rows="6"
+                      placeholder="Step-by-step instructions…" required>{% if edit_mode %}{{ recipe.instructions }}{% endif %}</textarea>
+          </div>
+
+          <!-- YouTube Link field -->
+          <div class="form-group full">
+            <label for="youtubeLink">YouTube Tutorial Link <span class="optional">(optional)</span></label>
+            <div class="yt-input-wrap">
+              <span class="yt-icon">▶</span>
+              <input type="url" id="youtubeLink" name="youtube_link"
+                     placeholder="https://www.youtube.com/watch?v=…"
+                     value="{% if edit_mode %}{{ recipe.youtube_link }}{% endif %}"/>
+            </div>
+            <p class="hint">Paste a YouTube cooking tutorial link so others can watch how to make it</p>
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+          <a href="/" class="btn-ghost">← Back</a>
+          <button type="submit" class="btn-submit" id="submitBtn">
+            <span class="btn-text">{% if edit_mode %}Save Changes ✓{% else %}Publish Recipe 🍽️{% endif %}</span>
+            <span class="btn-loading" style="display:none;">{% if edit_mode %}Saving…{% else %}Publishing…{% endif %}</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  window.EDIT_MODE = {{ 'true' if edit_mode else 'false' }};
+  window.EDIT_INGREDIENTS = {{ recipe.ingredients | tojson if edit_mode else '[]' }};
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/add_recipe.js') }}"></script>
+{% endblock %}
